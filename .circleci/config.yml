@@ -31,7 +31,7 @@ jobs:
 
   release:
     docker:
-      - image: cimg/node:22.17
+      - image: cimg/node:22.21.0
     steps:
       - checkout
       - restore_cache:
@@ -39,7 +39,11 @@ jobs:
             - v1-dependencies-{{ checksum "package.json" }}
             - v1-dependencies-
       - run: yarn install
-      - run: ./node_modules/.bin/semantic-release
+      # npm trusted publishing: semantic-release exchanges this OIDC token for a
+      # short-lived publish token, so it has to be exported in the same step
+      - run: |
+          export NPM_ID_TOKEN=$(circleci run oidc get --claims '{"aud": "npm:registry.npmjs.org"}')
+          ./node_modules/.bin/semantic-release
 
 workflows:
   test_and_release:
